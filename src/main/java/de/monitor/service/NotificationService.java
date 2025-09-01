@@ -1,10 +1,10 @@
-package main.java.de.monitor.service;
+package de.monitor.service;
 
-import main.java.de.monitor.pattern.Observer;
-import main.java.de.monitor.model.Update;
-import main.java.de.monitor.service.SubscriptionService.Subscription;
-import main.java.de.monitor.model.ChannelType;
-import main.java.de.monitor.model.User;
+import de.monitor.pattern.Observer;
+import de.monitor.model.Update;
+import de.monitor.service.SubscriptionService.Subscription;
+import de.monitor.model.ChannelType;
+import de.monitor.model.User;
 
 public class NotificationService implements Observer {
 

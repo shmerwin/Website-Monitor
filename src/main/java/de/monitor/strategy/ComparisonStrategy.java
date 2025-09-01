@@ -1,4 +1,4 @@
-package main.java.de.monitor.strategy;
+package de.monitor.strategy;
 
 public interface ComparisonStrategy {
 

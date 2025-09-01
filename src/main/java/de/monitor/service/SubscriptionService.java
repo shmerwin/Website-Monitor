@@ -1,9 +1,9 @@
-package main.java.de.monitor.service;
+package de.monitor.service;
 
-import main.java.de.monitor.model.User;
-import main.java.de.monitor.model.Frequency;
-import main.java.de.monitor.model.ChannelType;
-import main.java.de.monitor.strategy.ComparisonStrategy;
+import de.monitor.model.User;
+import de.monitor.model.Frequency;
+import de.monitor.model.ChannelType;
+import de.monitor.strategy.ComparisonStrategy;
 
 import java.time.Instant;
 import java.util.Collection;

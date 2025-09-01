@@ -1,6 +1,6 @@
-package main.java.de.monitor.service;
+package de.monitor.service;
 
-import main.java.de.monitor.service.SubscriptionService.Subscription;
+import de.monitor.service.SubscriptionService.Subscription;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.Executors;

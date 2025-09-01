@@ -1,10 +1,10 @@
-package main.java.de.monitor.service;
+package de.monitor.service;
 
-import main.java.de.monitor.pattern.Subject;
-import main.java.de.monitor.pattern.Observer;
-import main.java.de.monitor.model.Update;
-import main.java.de.monitor.service.SubscriptionService.Subscription;
-import main.java.de.monitor.strategy.ComparisonStrategy;
+import de.monitor.pattern.Subject;
+import de.monitor.pattern.Observer;
+import de.monitor.model.Update;
+import de.monitor.service.SubscriptionService.Subscription;
+import de.monitor.strategy.ComparisonStrategy;
 
 import java.net.URL;
 import java.net.URLConnection;

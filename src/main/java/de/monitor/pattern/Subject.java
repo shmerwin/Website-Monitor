@@ -1,6 +1,6 @@
-package main.java.de.monitor.pattern;
+package de.monitor.pattern;
 
-import main.java.de.monitor.service.SubscriptionService.Subscription;
+import de.monitor.service.SubscriptionService.Subscription;
 
 public interface Subject {
     void registerObserver(Observer o);

@@ -1,4 +1,4 @@
-package main.java.de.monitor.model;
+package de.monitor.model;
 
 import java.time.Instant;
 
