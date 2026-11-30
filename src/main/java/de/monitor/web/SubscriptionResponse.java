@@ -16,6 +16,7 @@ public record SubscriptionResponse(
         int checkIntervalMinutes,
         ComparisonMode comparisonMode,
         Instant lastCheckedAt,
+        Instant nextCheckAt,
         Instant lastChangedAt,
         String lastError,
         Instant createdAt) {
@@ -28,6 +29,7 @@ public record SubscriptionResponse(
                 subscription.getCheckIntervalMinutes(),
                 subscription.getComparisonMode(),
                 subscription.getLastCheckedAt(),
+                subscription.getNextCheckAt(),
                 subscription.getLastChangedAt(),
                 subscription.getLastError(),
                 subscription.getCreatedAt());

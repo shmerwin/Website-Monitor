@@ -63,6 +63,19 @@ class SubscriptionRepositoryTest {
         assertThat(changeEvents.count()).isZero();
     }
 
+    @Test
+    void findsOnlyDueSubscriptions() {
+        Instant now = Instant.parse("2026-01-01T12:00:00Z");
+        Subscription due = new Subscription("due", "https://example.com/a", 15, ComparisonMode.TEXT, now);
+        Subscription notDue = new Subscription("not due", "https://example.com/b", 15, ComparisonMode.TEXT, now);
+        notDue.recordBaseline("content", now); // next check in 15 minutes
+        subscriptions.save(due);
+        subscriptions.save(notDue);
+
+        assertThat(subscriptions.findIdsDueAt(now)).containsExactly(due.getId());
+        assertThat(subscriptions.findIdsDueAt(now.plusSeconds(15 * 60))).hasSize(2);
+    }
+
     private static Subscription newSubscription() {
         return new Subscription("Example", "https://example.com", 15, ComparisonMode.TEXT, Instant.now());
     }

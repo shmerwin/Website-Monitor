@@ -43,7 +43,7 @@ public class SubscriptionService {
     public Subscription update(long id, SubscriptionSettings settings) {
         Subscription subscription = get(id);
         subscription.updateSettings(settings.name(), settings.url(),
-                settings.checkIntervalMinutes(), settings.comparisonMode());
+                settings.checkIntervalMinutes(), settings.comparisonMode(), clock.instant());
         return subscription; // managed entity: changes are flushed when the transaction commits
     }
 
