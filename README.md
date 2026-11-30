@@ -21,7 +21,7 @@ e-mail or Discord message with a diff when it changes.
 - **Change history with diffs**: every change is stored with a line-based diff (`+` added, `-` removed).
 - **Notifications** by e-mail (SMTP) and/or webhook (Discord or plain JSON for your own scripts).
 - **Web UI and REST API**, both validated, with RFC 9457 problem details for API errors.
-- **Runs anywhere**: zero-setup in-memory H2 for trying it out, PostgreSQL via Docker Compose for real use.
+- **Runs anywhere**: zero-setup in-memory H2 for trying it out, PostgreSQL via Docker Compose, or Kubernetes with the included Kustomize manifests.
 
 <details>
 <summary>Detail page with change history and diff</summary>
@@ -65,6 +65,65 @@ DB_USER=monitor DB_PASSWORD=secret ./mvnw spring-boot:run
 ```
 
 The PostgreSQL test uses Testcontainers and is skipped automatically if Docker is not running.
+
+## Deploying to Kubernetes
+
+Kustomize manifests live in [`deploy/`](deploy): a `base` with the app Deployment, its Service, a ConfigMap
+and PostgreSQL as a StatefulSet with a PersistentVolumeClaim, plus an overlay `overlays/local` for
+kind or minikube. CI deploys exactly this overlay to a kind cluster on every pull request.
+
+What the manifests take care of:
+
+- **Probes**: startup and liveness on `/actuator/health/liveness`, readiness on `/actuator/health/readiness`.
+  Readiness includes the database, liveness does not, so a database outage takes the pods out of the
+  Service instead of restarting them in a loop.
+- **Security**: non-root (UID 10001 for the app, 70 for PostgreSQL), `allowPrivilegeEscalation: false`,
+  all capabilities dropped, `seccompProfile: RuntimeDefault`, read-only root filesystem
+  (with `emptyDir` volumes where a writable directory is needed), no service account token.
+- **Resources**: requests and limits for both containers.
+- **Two app replicas** without double checks: ShedLock and Flyway's migration lock (see [Design decisions](#design-decisions)).
+- **No secrets in the repository**: the database password and the optional notification settings are
+  Secrets you create yourself; [`deploy/secret.example.yaml`](deploy/secret.example.yaml) is only a template.
+
+### Local cluster with kind
+
+```bash
+kind create cluster --name website-monitor
+
+docker build -t website-monitor:local .
+kind load docker-image website-monitor:local --name website-monitor
+
+kubectl create namespace website-monitor
+kubectl -n website-monitor create secret generic website-monitor-db \
+  --from-literal=password="$(openssl rand -hex 16)"
+kubectl apply -k deploy/overlays/local
+
+kubectl -n website-monitor rollout status deployment/website-monitor
+kubectl -n website-monitor port-forward service/website-monitor 8080:8080
+```
+
+Then open <http://localhost:8080>.
+
+### minikube
+
+Same as above, but load the image with `minikube image load website-monitor:local` instead of
+`kind load`. With `minikube addons enable ingress` the included Ingress serves the app at
+<http://website-monitor.localtest.me> (`minikube tunnel` may be needed, depending on the driver).
+
+### Notifications
+
+```bash
+kubectl -n website-monitor create secret generic website-monitor-notifications \
+  --from-literal=MONITOR_NOTIFICATIONS_WEBHOOK_URL='https://discord.com/api/webhooks/...' \
+  --from-literal=MONITOR_NOTIFICATIONS_WEBHOOK_FORMAT=DISCORD
+kubectl -n website-monitor rollout restart deployment/website-monitor
+```
+
+### Other clusters
+
+The base references the image `ghcr.io/shmerwin/website-monitor:latest`, which CI publishes on every
+push to `main`. Point an overlay at your own registry with `kustomize edit set image` if needed, and
+set `MONITOR_NOTIFICATIONS_APP_URL` in the ConfigMap to the public URL of your Ingress.
 
 ## Configuration
 
@@ -173,10 +232,15 @@ flowchart LR
 - **A failed download is not a change.** It is recorded as `lastError` and the old content stays the baseline.
 - **Schema owned by Flyway**, Hibernate only validates it. The same migrations run on H2 and PostgreSQL, and CI tests both.
 - **Secrets only via environment.** Notification channels turn themselves on when their variable is set; blank values from Docker Compose count as unset.
+- **Safe to run several instances.** The scheduled job is guarded by [ShedLock](https://github.com/lukas-krecan/ShedLock): a lock row in the `shedlock` table (using the database clock) lets only one instance run the checks at a time, so a page is never checked twice. Flyway takes a PostgreSQL advisory lock while migrating, so pods starting at the same time apply each migration exactly once.
 
 ### Project structure
 
 ```
+deploy/
+├── base/           Kubernetes manifests (Deployment, Service, PostgreSQL StatefulSet, ConfigMap)
+├── overlays/local/ kind / minikube overlay (namespace, local image, Ingress)
+└── secret.example.yaml
 src/main/java/de/monitor
 ├── comparison/     strategies, PageText (HTML -> text lines), ChangeDiff
 ├── monitoring/     MonitorService, CheckScheduler, PageFetcher, ChangeListener
@@ -197,7 +261,7 @@ src/main/resources
 | Persistence | migrations, large page content, cascade delete, due-check query | `@DataJpaTest` on H2, **PostgreSQL via Testcontainers** |
 | HTTP | page fetching, webhook requests, a "website" that changes between checks | **WireMock** |
 | Web | REST API incl. validation and error responses, UI forms | `@SpringBootTest` + MockMvc |
-| Deployment | Docker image + Compose stack, smoke test against PostgreSQL | GitHub Actions |
+| Deployment | Docker image + Compose stack against PostgreSQL; Kustomize manifests validated with kubeconform and deployed to a kind cluster | GitHub Actions |
 
 ## Limitations
 
