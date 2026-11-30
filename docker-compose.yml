@@ -23,6 +23,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # The JRE image has no curl, so the health endpoint is called with bash's /dev/tcp.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
     restart: unless-stopped
 
   db:
