@@ -1,7 +1,8 @@
-package de.monitor.model;
+package de.monitor.subscription;
 
 import java.util.UUID;
 
+/** Person who subscribes to website changes. */
 public class User {
     private final String userId;
     private String name;
