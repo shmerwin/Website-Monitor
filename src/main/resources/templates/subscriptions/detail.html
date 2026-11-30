@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${subscription.name})}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+
+<main>
+    <p><a th:href="@{/}">&larr; All pages</a></p>
+    <div th:replace="~{fragments :: flash}"></div>
+
+    <section class="card">
+        <div class="title-row">
+            <div>
+                <h1 th:text="${subscription.name}">Example</h1>
+                <a class="url" th:href="${subscription.url}" th:text="${subscription.url}"
+                   target="_blank" rel="noopener noreferrer">https://example.com</a>
+            </div>
+            <form th:action="@{/subscriptions/{id}/check(id=${subscription.id})}" method="post">
+                <button type="submit" class="primary">Check now</button>
+            </form>
+        </div>
+        <dl class="facts">
+            <dt>Last check</dt>
+            <dd th:text="${@timeFormatter.absolute(subscription.lastCheckedAt)}">never</dd>
+            <dt>Last change</dt>
+            <dd th:text="${@timeFormatter.absolute(subscription.lastChangedAt)}">never</dd>
+            <dt>Watching since</dt>
+            <dd th:text="${@timeFormatter.absolute(subscription.createdAt)}">2026-01-01 12:00</dd>
+        </dl>
+        <p th:if="${subscription.lastError != null}" class="error-box">
+            Last check failed: <span th:text="${subscription.lastError}">timeout</span>
+        </p>
+    </section>
+
+    <section class="card">
+        <h2>Change history</h2>
+        <p class="empty" th:if="${#lists.isEmpty(changes)}">No changes detected yet.</p>
+        <ol class="history" th:unless="${#lists.isEmpty(changes)}">
+            <li th:each="change : ${changes}">
+                <time th:text="${@timeFormatter.absolute(change.detectedAt)}">2026-01-01 12:00</time>
+                <span th:text="${change.summary}">Content changed</span>
+            </li>
+        </ol>
+    </section>
+
+    <section class="card">
+        <h2>Settings</h2>
+        <form class="grid-form" th:action="@{/subscriptions/{id}(id=${subscription.id})}" th:object="${form}" method="post">
+            <th:block th:replace="~{fragments :: subscription-fields}"></th:block>
+            <div class="actions">
+                <button type="submit" class="primary">Save</button>
+            </div>
+        </form>
+        <form th:action="@{/subscriptions/{id}/delete(id=${subscription.id})}" method="post"
+              onsubmit="return confirm('Stop watching this page and delete its history?');">
+            <button type="submit" class="danger">Delete</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>
