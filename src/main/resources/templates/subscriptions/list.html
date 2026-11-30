@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Dashboard')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+
+<main>
+    <div th:replace="~{fragments :: flash}"></div>
+
+    <section class="card">
+        <h1>Watched pages</h1>
+        <p class="empty" th:if="${#lists.isEmpty(subscriptions)}">
+            Nothing watched yet. Add a page below.
+        </p>
+        <table th:unless="${#lists.isEmpty(subscriptions)}">
+            <thead>
+            <tr>
+                <th>Name</th>
+                <th>Interval</th>
+                <th>Mode</th>
+                <th>Last check</th>
+                <th>Last change</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="s : ${subscriptions}">
+                <td>
+                    <a th:href="@{/subscriptions/{id}(id=${s.id})}" th:text="${s.name}">Example</a>
+                    <div class="url" th:text="${s.url}">https://example.com</div>
+                </td>
+                <td th:text="${@timeFormatter.interval(s.checkIntervalMinutes)}">every 1 h</td>
+                <td><span class="tag" th:text="${s.comparisonMode}">TEXT</span></td>
+                <td th:text="${@timeFormatter.relative(s.lastCheckedAt)}"
+                    th:title="${@timeFormatter.absolute(s.lastCheckedAt)}">5 min ago</td>
+                <td th:text="${@timeFormatter.relative(s.lastChangedAt)}"
+                    th:title="${@timeFormatter.absolute(s.lastChangedAt)}">never</td>
+                <td>
+                    <span th:if="${s.lastError != null}" class="status status-error" th:title="${s.lastError}">Error</span>
+                    <span th:if="${s.lastError == null and s.lastCheckedAt == null}" class="status status-pending">Pending</span>
+                    <span th:if="${s.lastError == null and s.lastCheckedAt != null}" class="status status-ok">OK</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="card">
+        <h2>Watch a new page</h2>
+        <form class="grid-form" th:action="@{/subscriptions}" th:object="${form}" method="post">
+            <th:block th:replace="~{fragments :: subscription-fields}"></th:block>
+            <div class="actions">
+                <button type="submit" class="primary">Add</button>
+            </div>
+        </form>
+        <p class="hint">
+            <strong>TEXT</strong> ignores markup changes, <strong>HTML</strong> reports any change in the source,
+            <strong>SIZE</strong> only reacts when the page length changes.
+        </p>
+    </section>
+</main>
+</body>
+</html>

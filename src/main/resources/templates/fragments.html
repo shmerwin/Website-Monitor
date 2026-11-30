@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · Website Monitor'">Website Monitor</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<header th:fragment="header" class="topbar">
+    <a class="brand" th:href="@{/}">Website Monitor</a>
+    <span class="tagline">Get told when a web page changes</span>
+</header>
+
+<div th:fragment="flash" th:if="${message}" class="flash" role="status" th:text="${message}">Saved.</div>
+
+<!-- Form fields shared by the "add" and the "edit" form. Expects th:object="${form}" on the form. -->
+<th:block th:fragment="subscription-fields">
+    <label>
+        <span>Name</span>
+        <input type="text" th:field="*{name}" placeholder="Exam results page" maxlength="100" required>
+        <small class="error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></small>
+    </label>
+    <label class="wide">
+        <span>URL</span>
+        <input type="url" th:field="*{url}" placeholder="https://example.com/news" required>
+        <small class="error" th:if="${#fields.hasErrors('url')}" th:errors="*{url}"></small>
+    </label>
+    <label>
+        <span>Check every (minutes)</span>
+        <input type="number" th:field="*{checkIntervalMinutes}" min="1" max="10080" required>
+        <small class="error" th:if="${#fields.hasErrors('checkIntervalMinutes')}" th:errors="*{checkIntervalMinutes}"></small>
+    </label>
+    <label>
+        <span>Compare</span>
+        <select th:field="*{comparisonMode}">
+            <option th:each="mode : ${comparisonModes}" th:value="${mode}" th:text="${mode}">TEXT</option>
+        </select>
+    </label>
+</th:block>
+
+</body>
+</html>
