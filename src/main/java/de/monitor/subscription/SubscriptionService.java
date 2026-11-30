@@ -1,42 +1,60 @@
 package de.monitor.subscription;
 
-import de.monitor.comparison.ComparisonStrategy;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Collection;
+import java.time.Clock;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Creates, modifies and lists subscriptions. Subscriptions are only kept in memory for now.
+ * Use cases around subscriptions: create, read, update, delete and read the change history.
  */
+@Service
+@Transactional(readOnly = true)
 public class SubscriptionService {
 
-    // Concurrent map because the scheduler reads subscriptions from another thread.
-    private final Map<UUID, Subscription> subscriptions = new ConcurrentHashMap<>();
+    private final SubscriptionRepository subscriptions;
+    private final ChangeEventRepository changeEvents;
+    private final Clock clock;
 
-    public Subscription create(User user, String url, Frequency frequency, ChannelType channel,
-                               ComparisonStrategy strategy) {
-        Subscription subscription = new Subscription(user, url, frequency, channel, strategy);
-        subscriptions.put(subscription.getId(), subscription);
-        return subscription;
+    public SubscriptionService(SubscriptionRepository subscriptions, ChangeEventRepository changeEvents, Clock clock) {
+        this.subscriptions = subscriptions;
+        this.changeEvents = changeEvents;
+        this.clock = clock;
     }
 
-    public void delete(UUID subscriptionId) {
-        subscriptions.remove(subscriptionId);
+    public List<Subscription> findAll() {
+        return subscriptions.findAll(Sort.by("name", "id"));
     }
 
-    public void modify(UUID subscriptionId, Frequency frequency, ChannelType channel) {
-        Subscription subscription = subscriptions.get(subscriptionId);
-        if (subscription != null) {
-            subscription.setFrequency(frequency);
-            subscription.setChannel(channel);
-        }
+    public Subscription get(long id) {
+        return subscriptions.findById(id).orElseThrow(() -> new SubscriptionNotFoundException(id));
     }
 
-    /** Returns a snapshot of all subscriptions. */
-    public Collection<Subscription> listAll() {
-        return List.copyOf(subscriptions.values());
+    @Transactional
+    public Subscription create(SubscriptionSettings settings) {
+        Subscription subscription = new Subscription(settings.name(), settings.url(),
+                settings.checkIntervalMinutes(), settings.comparisonMode(), clock.instant());
+        return subscriptions.save(subscription);
+    }
+
+    @Transactional
+    public Subscription update(long id, SubscriptionSettings settings) {
+        Subscription subscription = get(id);
+        subscription.updateSettings(settings.name(), settings.url(),
+                settings.checkIntervalMinutes(), settings.comparisonMode());
+        return subscription; // managed entity: changes are flushed when the transaction commits
+    }
+
+    @Transactional
+    public void delete(long id) {
+        subscriptions.delete(get(id));
+    }
+
+    /** Change history of a subscription, newest first. */
+    public List<ChangeEvent> history(long id) {
+        get(id); // fail with 404 semantics instead of returning an empty list for unknown ids
+        return changeEvents.findBySubscriptionIdOrderByDetectedAtDesc(id);
     }
 }

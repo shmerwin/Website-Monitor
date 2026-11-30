@@ -1,79 +1,107 @@
 package de.monitor.monitoring;
 
+import de.monitor.subscription.ChangeEvent;
+import de.monitor.subscription.ChangeEventRepository;
 import de.monitor.subscription.Subscription;
+import de.monitor.subscription.SubscriptionNotFoundException;
+import de.monitor.subscription.SubscriptionRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.Optional;
 
 /**
- * Checks a subscribed page for changes and informs all registered {@link ChangeListener}s
- * when the page changed (the "subject" in the Observer pattern).
+ * Checks a subscribed page for changes, stores detected changes and informs all
+ * {@link ChangeListener}s (the "subject" in the Observer pattern).
  */
+@Service
 public class MonitorService {
 
     private static final Logger log = LoggerFactory.getLogger(MonitorService.class);
 
+    private final SubscriptionRepository subscriptions;
+    private final ChangeEventRepository changeEvents;
     private final PageFetcher fetcher;
+    private final List<ChangeListener> listeners;
+    private final TransactionTemplate transaction;
     private final Clock clock;
-    // Copy-on-write so listeners can be added while a check is running on another thread.
-    private final List<ChangeListener> listeners = new CopyOnWriteArrayList<>();
 
-    public MonitorService(PageFetcher fetcher, Clock clock) {
+    /** Spring injects every {@link ChangeListener} bean into {@code listeners}. */
+    public MonitorService(SubscriptionRepository subscriptions, ChangeEventRepository changeEvents,
+                          PageFetcher fetcher, List<ChangeListener> listeners,
+                          TransactionTemplate transaction, Clock clock) {
+        this.subscriptions = subscriptions;
+        this.changeEvents = changeEvents;
         this.fetcher = fetcher;
+        this.listeners = List.copyOf(listeners);
+        this.transaction = transaction;
         this.clock = clock;
     }
 
-    public void addListener(ChangeListener listener) {
-        listeners.add(listener);
-    }
-
-    public void removeListener(ChangeListener listener) {
-        listeners.remove(listener);
-    }
-
     /**
-     * Fetches the page of the subscription and compares it with the previous content.
+     * Fetches the page of a subscription and compares it with the stored content.
      *
-     * <p>The first successful check only stores a baseline. If the page cannot be loaded, the
-     * check is skipped and the previous content is kept, so an outage is not reported as a change.
+     * <p>The first successful check only stores a baseline. If the page cannot be loaded, the error
+     * is recorded and the stored content is kept, so an outage is not reported as a change.
+     *
+     * <p>The HTTP request deliberately runs outside a database transaction: a slow website should
+     * not hold a database connection. Only the final writes happen in one short transaction.
+     *
+     * @return the detected change, or empty if nothing changed or the check failed
      */
-    public void check(Subscription subscription) {
-        String url = subscription.getUrl();
+    public Optional<ChangeEvent> check(long subscriptionId) {
+        Subscription subscription = subscriptions.findById(subscriptionId)
+                .orElseThrow(() -> new SubscriptionNotFoundException(subscriptionId));
         Instant now = clock.instant();
-        subscription.setLastChecked(now);
 
-        String currentContent;
+        String content;
         try {
-            currentContent = fetcher.fetch(url);
+            content = fetcher.fetch(subscription.getUrl());
         } catch (FetchException e) {
-            log.warn("Skipping check of {}: {}", url, e.getMessage());
-            return;
+            log.warn("Check of {} failed: {}", subscription.getUrl(), e.getMessage());
+            subscription.recordFailedCheck(e.getMessage(), now);
+            subscriptions.save(subscription);
+            return Optional.empty();
         }
 
-        String previousContent = subscription.getPreviousContent();
-        if (previousContent == null) {
-            subscription.setPreviousContent(currentContent);
-            log.info("Stored initial content of {}", url);
-            return;
-        }
-
-        if (subscription.getStrategy().hasChanged(previousContent, currentContent)) {
-            subscription.setPreviousContent(currentContent);
-            ChangeEvent change = new ChangeEvent(url, now, "Change detected at " + now);
-            log.info("Change detected on {}", url);
-            notifyListeners(subscription, change);
+        String previous = subscription.getLastContent();
+        ChangeEvent change = null;
+        if (previous == null) {
+            log.info("Stored initial content of {}", subscription.getUrl());
+            subscription.recordBaseline(content, now);
+        } else if (subscription.getComparisonMode().strategy().hasChanged(previous, content)) {
+            change = new ChangeEvent(subscription, now, "Content changed");
+            subscription.recordChange(content, now);
         } else {
-            log.debug("No change on {}", url);
+            subscription.recordUnchangedCheck(now);
         }
+
+        Optional<ChangeEvent> detected = Optional.ofNullable(change);
+        transaction.executeWithoutResult(status -> {
+            subscriptions.save(subscription);
+            detected.ifPresent(changeEvents::save);
+        });
+
+        detected.ifPresent(event -> {
+            log.info("Change detected on {}", subscription.getUrl());
+            notifyListeners(subscription, event);
+        });
+        return detected;
     }
 
     private void notifyListeners(Subscription subscription, ChangeEvent change) {
         for (ChangeListener listener : listeners) {
-            listener.onChange(subscription, change);
+            try {
+                listener.onChange(subscription, change);
+            } catch (RuntimeException e) {
+                // One failing channel (e.g. mail server down) must not stop the others.
+                log.error("Listener {} failed for {}", listener.getClass().getSimpleName(), subscription.getUrl(), e);
+            }
         }
     }
 }
