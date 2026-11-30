@@ -22,6 +22,8 @@
         <dl class="facts">
             <dt>Last check</dt>
             <dd th:text="${@timeFormatter.absolute(subscription.lastCheckedAt)}">never</dd>
+            <dt>Next check</dt>
+            <dd th:text="${@timeFormatter.absolute(subscription.nextCheckAt)}">2026-01-01 13:00</dd>
             <dt>Last change</dt>
             <dd th:text="${@timeFormatter.absolute(subscription.lastChangedAt)}">never</dd>
             <dt>Watching since</dt>

@@ -10,6 +10,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Version;
 
+import java.time.Duration;
 import java.time.Instant;
 
 /**
@@ -45,6 +46,10 @@ public class Subscription {
 
     private Instant lastCheckedAt;
 
+    /** When the scheduler should check this page next. Indexed, so finding due checks is cheap. */
+    @Column(nullable = false)
+    private Instant nextCheckAt;
+
     private Instant lastChangedAt;
 
     @Column(length = 500)
@@ -64,20 +69,27 @@ public class Subscription {
         this.checkIntervalMinutes = checkIntervalMinutes;
         this.comparisonMode = comparisonMode;
         this.createdAt = createdAt;
+        this.nextCheckAt = createdAt; // check right away to get a baseline
     }
 
     /**
      * Changes the settings. If the URL or comparison mode changes, the stored content is no longer
-     * a valid baseline, so it is discarded and the next check starts fresh.
+     * a valid baseline, so it is discarded and the page is checked again right away. Otherwise the
+     * next check is rescheduled with the new interval.
      */
-    public void updateSettings(String name, String url, int checkIntervalMinutes, ComparisonMode comparisonMode) {
-        if (!url.equals(this.url) || comparisonMode != this.comparisonMode) {
-            this.lastContent = null;
-        }
+    public void updateSettings(String name, String url, int checkIntervalMinutes, ComparisonMode comparisonMode,
+                               Instant now) {
+        boolean baselineInvalid = !url.equals(this.url) || comparisonMode != this.comparisonMode;
         this.name = name;
         this.url = url;
         this.checkIntervalMinutes = checkIntervalMinutes;
         this.comparisonMode = comparisonMode;
+        if (baselineInvalid) {
+            this.lastContent = null;
+            this.nextCheckAt = now;
+        } else if (lastCheckedAt != null) {
+            scheduleNextCheckAfter(lastCheckedAt);
+        }
     }
 
     /** Records the first successful check: the content becomes the baseline for later comparisons. */
@@ -85,6 +97,7 @@ public class Subscription {
         this.lastContent = content;
         this.lastCheckedAt = checkedAt;
         this.lastError = null;
+        scheduleNextCheckAfter(checkedAt);
     }
 
     /** Records a check that found a change: the new content becomes the baseline. */
@@ -100,12 +113,18 @@ public class Subscription {
     public void recordUnchangedCheck(Instant checkedAt) {
         this.lastCheckedAt = checkedAt;
         this.lastError = null;
+        scheduleNextCheckAfter(checkedAt);
     }
 
     /** Records a failed check; the stored content stays the baseline for the next attempt. */
     public void recordFailedCheck(String error, Instant checkedAt) {
         this.lastCheckedAt = checkedAt;
         this.lastError = error.length() > 500 ? error.substring(0, 500) : error;
+        scheduleNextCheckAfter(checkedAt);
+    }
+
+    private void scheduleNextCheckAfter(Instant checkedAt) {
+        this.nextCheckAt = checkedAt.plus(Duration.ofMinutes(checkIntervalMinutes));
     }
 
     public Long getId() {
@@ -135,6 +154,10 @@ public class Subscription {
 
     public Instant getLastCheckedAt() {
         return lastCheckedAt;
+    }
+
+    public Instant getNextCheckAt() {
+        return nextCheckAt;
     }
 
     public Instant getLastChangedAt() {
