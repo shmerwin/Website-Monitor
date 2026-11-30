@@ -17,7 +17,7 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q package -DskipTests \
 
 # ---- Runtime stage: JRE only, non-root user -------------------------------------------------
 FROM eclipse-temurin:25-jre
-RUN groupadd --system monitor && useradd --system --gid monitor --uid 10001 monitor
+RUN groupadd --system --gid 10001 monitor && useradd --system --gid 10001 --uid 10001 monitor
 WORKDIR /app
 
 COPY --from=build /build/extracted/dependencies/ ./
@@ -25,6 +25,7 @@ COPY --from=build /build/extracted/spring-boot-loader/ ./
 COPY --from=build /build/extracted/snapshot-dependencies/ ./
 COPY --from=build /build/extracted/application/ ./
 
-USER monitor
+# Numeric UID, so Kubernetes can verify runAsNonRoot without looking up the user name.
+USER 10001:10001
 EXPOSE 8080
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "application.jar"]
