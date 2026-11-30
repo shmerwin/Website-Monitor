@@ -21,6 +21,7 @@
 		<java.version>25</java.version>
 		<jsoup.version>1.24.1</jsoup.version>
 		<java-diff-utils.version>4.18</java-diff-utils.version>
+		<shedlock.version>7.12.0</shedlock.version>
 		<wiremock.version>3.13.2</wiremock.version>
 	</properties>
 
@@ -76,6 +77,16 @@
 			<groupId>io.github.java-diff-utils</groupId>
 			<artifactId>java-diff-utils</artifactId>
 			<version>${java-diff-utils.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>net.javacrumbs.shedlock</groupId>
+			<artifactId>shedlock-spring</artifactId>
+			<version>${shedlock.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>net.javacrumbs.shedlock</groupId>
+			<artifactId>shedlock-provider-jdbc-template</artifactId>
+			<version>${shedlock.version}</version>
 		</dependency>
 
 		<dependency>

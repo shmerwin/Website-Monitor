@@ -1,6 +1,7 @@
 package de.monitor.monitoring;
 
 import de.monitor.subscription.SubscriptionRepository;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
@@ -17,6 +18,9 @@ import java.util.List;
  * {@code monitor.scheduler.poll-interval} (default 30 s) and asks the database which subscriptions
  * are due ({@code next_check_at <= now}). This survives restarts, picks up new or edited
  * subscriptions automatically and needs no in-memory bookkeeping.
+ *
+ * <p>When several instances run (e.g. two pods in Kubernetes), a ShedLock lock in the database
+ * makes sure only one of them runs the job at a time, so no page is checked twice.
  *
  * <p>Can be switched off with {@code monitor.scheduler.enabled=false} (the tests do that).
  */
@@ -38,7 +42,9 @@ class CheckScheduler {
 
     @Scheduled(initialDelayString = "${monitor.scheduler.initial-delay:PT5S}",
             fixedDelayString = "${monitor.scheduler.poll-interval:PT30S}")
-    void runDueChecks() {
+    // lockAtMostFor: released even if the instance crashes; lockAtLeastFor: absorbs small clock skew
+    @SchedulerLock(name = "runDueChecks", lockAtMostFor = "PT15M", lockAtLeastFor = "PT5S")
+    public void runDueChecks() {
         List<Long> dueIds = subscriptions.findIdsDueAt(clock.instant());
         if (!dueIds.isEmpty()) {
             log.debug("{} subscription(s) due for a check", dueIds.size());
