@@ -132,6 +132,22 @@ button.danger:hover { background: var(--error-bg); }
 .history > li { padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
 .history > li:last-child { border-bottom: none; }
 .history time { font-weight: 600; margin-right: 0.75rem; }
+.history summary { cursor: pointer; }
+
+.diff {
+    margin: 0.6rem 0 0;
+    padding: 0.5rem 0;
+    max-height: 420px;
+    overflow: auto;
+    background: #fafbfc;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font: 0.82rem/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+.diff > span { display: block; padding: 0 0.75rem; white-space: pre-wrap; word-break: break-word; }
+.diff .added { background: var(--added); }
+.diff .removed { background: var(--removed); }
+.diff .hunk { color: var(--muted); background: #eef1f6; }
 
 @media (max-width: 720px) {
     .grid-form { grid-template-columns: 1fr; }

@@ -1,5 +1,6 @@
 package de.monitor.monitoring;
 
+import de.monitor.comparison.ChangeDiff;
 import de.monitor.subscription.ChangeEvent;
 import de.monitor.subscription.ChangeEventRepository;
 import de.monitor.subscription.Subscription;
@@ -75,7 +76,8 @@ public class MonitorService {
             log.info("Stored initial content of {}", subscription.getUrl());
             subscription.recordBaseline(content, now);
         } else if (subscription.getComparisonMode().strategy().hasChanged(previous, content)) {
-            change = new ChangeEvent(subscription, now, "Content changed");
+            ChangeDiff diff = ChangeDiff.between(previous, content);
+            change = new ChangeEvent(subscription, now, diff.summary(), diff.unifiedDiff());
             subscription.recordChange(content, now);
         } else {
             subscription.recordUnchangedCheck(now);

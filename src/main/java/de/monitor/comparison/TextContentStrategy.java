@@ -1,22 +1,13 @@
 package de.monitor.comparison;
 
 /**
- * Compares only the text of a page: HTML tags are removed before comparing, so changes to
- * markup or attributes alone are ignored.
+ * Compares only the visible text of a page (see {@link PageText}), so changes to markup,
+ * attributes, scripts or styles alone are ignored.
  */
 public class TextContentStrategy implements ComparisonStrategy {
 
-    private static final String HTML_TAG = "<[^>]*>";
-
     @Override
     public boolean hasChanged(String oldContent, String newContent) {
-        return !stripTags(oldContent).equals(stripTags(newContent));
-    }
-
-    private static String stripTags(String html) {
-        if (html == null) {
-            return "";
-        }
-        return html.replaceAll(HTML_TAG, "");
+        return !PageText.lines(oldContent).equals(PageText.lines(newContent));
     }
 }

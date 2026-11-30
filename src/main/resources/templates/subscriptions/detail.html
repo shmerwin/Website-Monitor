@@ -38,9 +38,15 @@
         <h2>Change history</h2>
         <p class="empty" th:if="${#lists.isEmpty(changes)}">No changes detected yet.</p>
         <ol class="history" th:unless="${#lists.isEmpty(changes)}">
-            <li th:each="change : ${changes}">
-                <time th:text="${@timeFormatter.absolute(change.detectedAt)}">2026-01-01 12:00</time>
-                <span th:text="${change.summary}">Content changed</span>
+            <li th:each="change, it : ${changes}">
+                <details th:open="${it.first}">
+                    <summary>
+                        <time th:text="${@timeFormatter.absolute(change.detectedAt)}">2026-01-01 12:00</time>
+                        <span th:text="${change.summary}">2 lines added, 1 removed</span>
+                    </summary>
+                    <pre class="diff" th:if="${change.diff != null}"><span th:each="line : ${@diffView.lines(change.diff)}"
+                        th:class="${line.cssClass()}" th:text="${line.text()}">+added line</span></pre>
+                </details>
             </li>
         </ol>
     </section>
