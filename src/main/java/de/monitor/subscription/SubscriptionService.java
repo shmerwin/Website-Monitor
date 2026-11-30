@@ -1,112 +1,42 @@
-package de.monitor.service;
+package de.monitor.subscription;
 
-import de.monitor.model.User;
-import de.monitor.model.Frequency;
-import de.monitor.model.ChannelType;
-import de.monitor.strategy.ComparisonStrategy;
+import de.monitor.comparison.ComparisonStrategy;
 
-import java.time.Instant;
 import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.net.MalformedURLException;
-import java.net.URL;
+import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Creates, modifies and lists subscriptions. Subscriptions are only kept in memory for now.
+ */
 public class SubscriptionService {
 
-    public static class Subscription {
-        private final UUID id;
-        private final User user;
-        private String url;
-        private Frequency frequency;
-        private ChannelType channel;
-        private final ComparisonStrategy strategy;
-        private String previousContent;
-        private Instant lastChecked;
+    // Concurrent map because the scheduler reads subscriptions from another thread.
+    private final Map<UUID, Subscription> subscriptions = new ConcurrentHashMap<>();
 
-        public Subscription(User user,
-                            String url,
-                            Frequency frequency,
-                            ChannelType channel,
-                            ComparisonStrategy strategy) {
-            this.id = UUID.randomUUID();
-            this.user = user;
-            this.url = url;
-            this.frequency = frequency;
-            this.channel = channel;
-            this.strategy = strategy;
-            this.previousContent = null;
-            this.lastChecked = null;
-        }
-
-        public UUID getId() {
-            return id;
-        }
-        public User getUser() {
-            return user;
-        }
-        public String getUrl() {
-            return url;
-        }
-        public void setUrl(String url) {
-            this.url = url;
-        }
-        public Frequency getFrequency() {
-            return frequency;
-        }
-        public void setFrequency(Frequency frequency) {
-            this.frequency = frequency;
-        }
-        public ChannelType getChannel() {
-            return channel;
-        }
-        public void setChannel(ChannelType channel) {
-            this.channel = channel;
-        }
-        public ComparisonStrategy getStrategy() {
-            return strategy;
-        }
-        public String getPreviousContent() {
-            return previousContent;
-        }
-        public void setPreviousContent(String previousContent) {
-            this.previousContent = previousContent;
-        }
-        public Instant getLastChecked() {
-            return lastChecked;
-        }
-        public void setLastChecked(Instant lastChecked) {
-            this.lastChecked = lastChecked;
-        }
-    }
-
-    private final Map<UUID, Subscription> subscriptions = new HashMap<>();
-
-    public Subscription create(User user,
-                               String url,
-                               Frequency freq,
-                               ChannelType channel,
+    public Subscription create(User user, String url, Frequency frequency, ChannelType channel,
                                ComparisonStrategy strategy) {
-        Subscription sub = new Subscription(user, url, freq, channel, strategy);
-        subscriptions.put(sub.getId(), sub);
-        return sub;
+        Subscription subscription = new Subscription(user, url, frequency, channel, strategy);
+        subscriptions.put(subscription.getId(), subscription);
+        return subscription;
     }
 
     public void delete(UUID subscriptionId) {
         subscriptions.remove(subscriptionId);
     }
 
-    public void modify(UUID subscriptionId, Frequency freq, ChannelType channel) {
-        Subscription sub = subscriptions.get(subscriptionId);
-        if (sub != null) {
-            sub.setFrequency(freq);
-            sub.setChannel(channel);
+    public void modify(UUID subscriptionId, Frequency frequency, ChannelType channel) {
+        Subscription subscription = subscriptions.get(subscriptionId);
+        if (subscription != null) {
+            subscription.setFrequency(frequency);
+            subscription.setChannel(channel);
         }
     }
 
+    /** Returns a snapshot of all subscriptions. */
     public Collection<Subscription> listAll() {
-        return Collections.unmodifiableCollection(subscriptions.values());
+        return List.copyOf(subscriptions.values());
     }
 }

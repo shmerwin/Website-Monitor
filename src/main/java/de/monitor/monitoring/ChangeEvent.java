@@ -1,25 +1,13 @@
-package de.monitor.model;
+package de.monitor.monitoring;
 
 import java.time.Instant;
 
-public class Update {
-    private final String url;
-    private final Instant timestamp;
-    private final String details;
-
-    public Update(String url, Instant timestamp, String details) {
-        this.url = url;
-        this.timestamp = timestamp;
-        this.details = details;
-    }
-
-    public String getUrl() {
-        return url;
-    }
-    public Instant getTimestamp() {
-        return timestamp;
-    }
-    public String getDetails() {
-        return details;
-    }
+/**
+ * Describes a detected change of a monitored page.
+ *
+ * @param url        the page that changed
+ * @param detectedAt when the change was detected
+ * @param details    human-readable description of the change
+ */
+public record ChangeEvent(String url, Instant detectedAt, String details) {
 }

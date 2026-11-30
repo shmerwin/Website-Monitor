@@ -1,5 +1,6 @@
-package de.monitor.model;
+package de.monitor.subscription;
 
+/** How often a subscribed page should be checked. */
 public enum Frequency {
     SECONDLY(1),
     MINUTELY(60),

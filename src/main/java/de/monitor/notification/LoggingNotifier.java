@@ -1,25 +1,24 @@
-package de.monitor.service;
+package de.monitor.notification;
 
-import de.monitor.pattern.Observer;
-import de.monitor.model.Update;
-import de.monitor.service.SubscriptionService.Subscription;
-import de.monitor.model.ChannelType;
-import de.monitor.model.User;
+import de.monitor.monitoring.ChangeEvent;
+import de.monitor.monitoring.ChangeListener;
+import de.monitor.subscription.Subscription;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-public class NotificationService implements Observer {
+/**
+ * Simplest notification channel: writes detected changes to the application log.
+ */
+public class LoggingNotifier implements ChangeListener {
+
+    private static final Logger log = LoggerFactory.getLogger(LoggingNotifier.class);
 
     @Override
-    public void onUpdate(Subscription sub, Update update) {
-        User user = sub.getUser();
-        ChannelType channel = sub.getChannel();
-        String message = String.format(
-                "Notifying %s via %s about %s: %s", // grob in monitorservice für jeden observer
-                user.getName(),
-                channel,
-                update.getUrl(),
-                update.getDetails()
-        );
-
-        System.out.println(message);
+    public void onChange(Subscription subscription, ChangeEvent change) {
+        log.info("Notifying {} via {} about {}: {}",
+                subscription.getUser().getName(),
+                subscription.getChannel(),
+                change.url(),
+                change.details());
     }
 }
