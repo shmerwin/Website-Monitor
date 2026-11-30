@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: website-monitor-config
+data:
+  SPRING_PROFILES_ACTIVE: postgres
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: website_monitor
+  DB_USER: monitor
+  MONITOR_NOTIFICATIONS_APP_URL: http://localhost:8080

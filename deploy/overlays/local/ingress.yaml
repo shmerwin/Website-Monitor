@@ -1,0 +1,18 @@
+# Uses the cluster's default IngressClass (e.g. after "minikube addons enable ingress").
+# Without an Ingress controller, use kubectl port-forward instead (see README).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: website-monitor
+spec:
+  rules:
+    - host: website-monitor.localtest.me
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: website-monitor
+                port:
+                  name: http
