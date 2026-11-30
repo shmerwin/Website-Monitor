@@ -42,8 +42,8 @@ class SubscriptionRepositoryTest {
     void returnsHistoryNewestFirst() {
         Subscription subscription = subscriptions.save(newSubscription());
         Instant t0 = Instant.parse("2026-01-01T10:00:00Z");
-        changeEvents.save(new ChangeEvent(subscription, t0, "first"));
-        changeEvents.save(new ChangeEvent(subscription, t0.plusSeconds(60), "second"));
+        changeEvents.save(new ChangeEvent(subscription, t0, "first", null));
+        changeEvents.save(new ChangeEvent(subscription, t0.plusSeconds(60), "second", null));
 
         assertThat(changeEvents.findBySubscriptionIdOrderByDetectedAtDesc(subscription.getId()))
                 .extracting(ChangeEvent::getSummary)
@@ -53,7 +53,7 @@ class SubscriptionRepositoryTest {
     @Test
     void deletingSubscriptionDeletesItsHistory() {
         Subscription subscription = subscriptions.save(newSubscription());
-        changeEvents.save(new ChangeEvent(subscription, Instant.now(), "change"));
+        changeEvents.save(new ChangeEvent(subscription, Instant.now(), "change", null));
         entityManager.flush();
         entityManager.clear();
 

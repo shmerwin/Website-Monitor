@@ -34,14 +34,19 @@ public class ChangeEvent {
     @Column(nullable = false)
     private String summary;
 
+    /** Unified diff of the change (see {@code ChangeDiff}). */
+    @Column(columnDefinition = "text")
+    private String diff;
+
     /** Required by JPA. */
     protected ChangeEvent() {
     }
 
-    public ChangeEvent(Subscription subscription, Instant detectedAt, String summary) {
+    public ChangeEvent(Subscription subscription, Instant detectedAt, String summary, String diff) {
         this.subscription = subscription;
         this.detectedAt = detectedAt;
         this.summary = summary;
+        this.diff = diff;
     }
 
     public Long getId() {
@@ -58,5 +63,9 @@ public class ChangeEvent {
 
     public String getSummary() {
         return summary;
+    }
+
+    public String getDiff() {
+        return diff;
     }
 }

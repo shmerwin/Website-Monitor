@@ -103,7 +103,8 @@ class SubscriptionApiControllerTest {
         mvc.perform(get(location + "/changes"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].summary").value("Content changed"));
+                .andExpect(jsonPath("$[0].summary").value("1 line added, 1 removed"))
+                .andExpect(jsonPath("$[0].diff").value(containsString("+new")));
     }
 
     @Test

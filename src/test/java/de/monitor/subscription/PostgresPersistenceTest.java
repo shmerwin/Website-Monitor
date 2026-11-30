@@ -43,7 +43,7 @@ class PostgresPersistenceTest {
         String largePage = "<p>x</p>".repeat(50_000);
         subscription.recordBaseline(largePage, Instant.now());
         subscriptions.save(subscription);
-        changeEvents.save(new ChangeEvent(subscription, Instant.now(), "change"));
+        changeEvents.save(new ChangeEvent(subscription, Instant.now(), "change", null));
         entityManager.flush();
         entityManager.clear();
 
