@@ -1,0 +1,45 @@
+# Runs the app with PostgreSQL:  docker compose up --build   ->  http://localhost:8080
+#
+# Optional settings (notifications, DB password) go into a .env file next to this one;
+# see .env.example. Without .env the app runs with notifications off.
+
+services:
+  app:
+    build: .
+    image: website-monitor:local
+    ports:
+      - "8080:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_HOST: db
+      DB_NAME: website_monitor
+      DB_USER: monitor
+      # Default only suitable for local use; set DB_PASSWORD in .env otherwise.
+      DB_PASSWORD: ${DB_PASSWORD:-monitor}
+      TZ: ${TZ:-Europe/Berlin}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: website_monitor
+      POSTGRES_USER: monitor
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-monitor}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # No published port: only the app container can reach the database.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U monitor -d website_monitor"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  db-data:

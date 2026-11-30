@@ -1,0 +1,9 @@
+# Keep the build context small and never send local secrets to the Docker daemon.
+.git
+.github
+.idea
+.vscode
+target
+data
+.env
+*.iml
